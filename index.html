@@ -1,0 +1,53 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MODATWIN</title><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#000;color:#eee;font:16px/1.5 system-ui,sans-serif}
+#app{max-width:460px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 18px 100px}
+h1{font-size:1.5rem;margin-bottom:12px}section{display:none}section.on{display:block}
+svg{display:block;height:300px;margin:auto}label{display:block;margin:10px 0}input{width:100%;accent-color:#8b5cf6}
+button{background:#1b1728;color:#eee;border:1px solid #3b3357;border-radius:12px;padding:12px;font:inherit}
+button.main{width:100%;background:#7c3aed;border:0;margin-top:12px}.row{display:flex;gap:8px;margin:10px 0}.row button{flex:1}
+button.sec{border-color:#a78bfa;background:#3b2a6b}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#100e1a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;border-radius:0;padding:16px 4px}nav button.sec{color:#c4b5fd;font-weight:700}
+li{list-style:none;border-bottom:1px solid #2b2740;padding:10px 0;display:flex;justify-content:space-between;align-items:center}
+p{color:#aaa}
+</style></head><body><div id="app">
+<div id="twin"></div>
+<section id="ikiz"><h1>Dijital ikizim</h1>
+<label>Boy: <b id="boyv"></b> cm<input id="boy" type="range" min="145" max="205"></label>
+<label>Kilo: <b id="kilov"></b> kg<input id="kilo" type="range" min="40" max="130"></label>
+<p>Önerilen beden: <b id="beden"></b></p></section>
+<section id="dene"><h1>Sanal deneme</h1>
+<div class="row" id="urun"><button data-v="Tişört">Tişört</button><button data-v="Pantolon">Pantolon</button><button data-v="Elbise">Elbise</button></div>
+<div class="row" id="renk"><button data-v="#8b5cf6">Mor</button><button data-v="#d9dbe3">Gümüş</button><button data-v="#3f3f46">Antrasit</button></div>
+<button class="main" id="ekle">Sepete ekle</button><p id="msg" aria-live="polite"></p></section>
+<section id="sepet"><h1>Sepetim</h1><ul id="list"></ul></section>
+<p style="margin-top:20px;font-size:.8rem">Ders projesi prototipi. Gerçek tarama veya satış yapılmaz; bilgiler yalnızca bu cihazda saklanır.</p>
+</div><nav><button data-t="ikiz">İkizim</button><button data-t="dene">Dene</button><button data-t="sepet">Sepet</button></nav>
+<script>
+const $=i=>document.getElementById(i);
+let s={boy:170,kilo:65,urun:'Tişört',renk:'#8b5cf6',sepet:[]};
+try{Object.assign(s,JSON.parse(localStorage.getItem('mt')))}catch(e){}
+let tab='ikiz';
+const size=()=>{const x=s.kilo+(s.boy-170)*.25;return x<55?'S':x<70?'M':x<85?'L':x<100?'XL':'XXL'};
+const shape={'Tişört':'M62 70L38 84L22 130L42 138L60 108V178H140V108L158 138L178 130L162 84L138 70Q100 92 62 70Z','Pantolon':'M66 170H134L140 360H112L100 220L88 360H60Z','Elbise':'M70 72Q100 96 130 72L134 160L160 290H40L66 160Z'};
+function draw(){
+const w=.8+(s.kilo-40)/200,h=.88+(s.boy-145)/500;
+$('twin').innerHTML=tab=='sepet'?'':`<svg viewBox="0 0 200 390" role="img" aria-label="Dijital ikiz"><g transform="translate(100 390) scale(${w} ${h}) translate(-100 -385)" fill="#6b6780"><circle cx="100" cy="38" r="27"/><path d="M62 70H138L178 190L160 196L136 120L134 200L140 370H112L100 230L88 370H60L66 200L64 120L40 196L22 190Z"/>${tab=='dene'?`<path fill="${s.renk}" d="${shape[s.urun]}"/>`:''}</g></svg>`;
+for(const k of['boy','kilo']){$(k).value=s[k];$(k+'v').textContent=s[k]}
+$('beden').textContent=size();
+for(const k of['urun','renk'])for(const b of $(k).children)b.className=b.dataset.v==s[k]?'sec':'';
+$('list').innerHTML=s.sepet.length?s.sepet.map((u,i)=>`<li>${u}<button data-i="${i}">Sil</button></li>`).join(''):'<p>Sepet boş. Dene sekmesinden ürün ekle.</p>';
+for(const e of document.querySelectorAll('section'))e.className=e.id==tab?'on':'';
+for(const b of document.querySelectorAll('nav button'))b.className=b.dataset.t==tab?'sec':'';
+try{localStorage.setItem('mt',JSON.stringify(s))}catch(e){}}
+for(const k of['boy','kilo'])$(k).oninput=e=>{s[k]=+e.target.value;draw()};
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;$('msg').textContent='';
+if(b.dataset.t)tab=b.dataset.t;else if(b.dataset.v)s[b.parentNode.id]=b.dataset.v;
+else if(b.dataset.i)s.sepet.splice(+b.dataset.i,1);
+else if(b.id=='ekle'){const r=[...$('renk').children].find(x=>x.dataset.v==s.renk).textContent;s.sepet.push(`${r} ${s.urun}, ${size()}`);$('msg').textContent='Sepete eklendi.'}
+draw()};
+draw();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
